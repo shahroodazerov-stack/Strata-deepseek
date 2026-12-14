@@ -1,0 +1,34 @@
+{
+  "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF",
+  "revision": "253fc5128d161f8824a2f3a52f7335dfdf71685f",
+  "files": {
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00001-of-00007.gguf": [
+      5779232,
+      "30c77997638e5dcff515f7653ea112e469901ee284594a60ca10a05bc6335e5c"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00002-of-00007.gguf": [
+      455086304,
+      "88b0e2a33ccf45dc836aeeba101f00b66af255c675dcece7e72c59fad96d0c84"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00003-of-00007.gguf": [
+      110595290592,
+      "b3540b5769fe93263ecaad4d231cfc66cc68bc777b9f333193ba228578530b93"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00004-of-00007.gguf": [
+      32985007296,
+      "f1f75f1902bc38b4b529a8bf5aa201cbfeff0b65f863252fdc9a69de7b6a25d8"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00005-of-00007.gguf": [
+      32221841856,
+      "c2c9d58b1f379e9d792c69a4e39e55b3c43341e6d6faf258f168e46f7a8a0cd8"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00006-of-00007.gguf": [
+      32085238592,
+      "6a424176f0221f9249a250d351b3fe886e5429bbfddcd35da64b883959ea3085"
+    ],
+    "IQ1_M/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M-00007-of-00007.gguf": [
+      23125526112,
+      "d2dd519f7adf69251ef02a8a5c789f2e71000a09fb4259940b6b075cb22a84d6"
+    ]
+  }
+}
