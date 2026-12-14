@@ -1,11 +1,12 @@
 # DeepSeek V4.1 Flash 1214 IQ1_M + Strata + Claude Code | one Google Colab cell
-MODE = "auto"  # auto = cache on Drive and launch. download = CPU runtime, Drive only
+MODE = "download"  # auto = cache on Drive and launch. download = CPU runtime, Drive only
+DRIVE_SPACE_CONFIRMED = False  # only override if Drive web storage confirms enough space
 CONTEXT = 32768
 API_PORT, TERM_PORT = 18085, 17681
 ALLOW_DRIVE_ENGRAM = False  # experimental, very slow random reads. Needs ~131 GB local
 STREAM_EXPERTS = False     # leave off until benchmarked
 BRANCH = "deepseek-1214-performance"
-COMMIT = "8df585742e4548c0eee5692ce090aadb08aa71f8"
+COMMIT = "11e3b9714378a19bf3626d94a7d0173927e31a1f"
 MODEL_ID = "deepseek-v4.1-flash-1214"
 import hashlib, html, json, os, shutil, signal, socket, subprocess as sp, sys, time
 from pathlib import Path
@@ -18,7 +19,7 @@ ROOT = Path("/content/drive/MyDrive/ClaudeCode-DeepSeek1214")
 WORK, STATE, LOG = [ROOT / n for n in ("workspace", "claude-state", "logs")]
 CACHE = ROOT / "models/1214-IQ1_M"
 LOCAL = Path("/content/ds1214-local")
-SRC = LOCAL / "Strata"
+SRC = LOCAL / ("Strata-" + COMMIT[:10])
 BASE = f"http://127.0.0.1:{API_PORT}"
 BLOCK = 8 * 1024**2
 
@@ -66,7 +67,13 @@ def transfer(url, dst, size, sha):
             raise ValueError(f"Oversized partial file {tmp}")
         try:
             headers = {"Accept-Encoding":"identity", "Range":f"bytes={pos}-"}
-            with requests.get(url, headers=headers, stream=True, timeout=(30,180)) as r:
+            if attempt:
+                headers["Cache-Control"] = "no-cache"
+            params = {"download":"true","retry":str(time.time_ns())} if attempt else None
+            with requests.get(url, params=params, headers=headers, stream=True, timeout=(30,180)) as r:
+                if r.status_code in (401,403,404) and attempt >= 1:
+                    raise RuntimeError(f"HTTP {r.status_code} for {dst.name} after refreshing the link. "
+                                       "Drive files retained. Check the pinned model source.")
                 r.raise_for_status()
                 if r.status_code == 206:
                     if r.headers.get("Content-Range") != f"bytes {pos}-{size-1}/{size}":
@@ -82,8 +89,9 @@ def transfer(url, dst, size, sha):
                 break
         except requests.RequestException as exc:
             if attempt == 6:
-                raise
-            print("Transfer interrupted, retrying", type(exc).__name__)
+                raise RuntimeError(f"Failed to download {dst.name}. Partial data retained.") from None
+            code = exc.response.status_code if exc.response is not None else type(exc).__name__
+            print("Transfer interrupted, refreshing link", code)
             time.sleep(min(60, 2**attempt))
     if tmp.stat().st_size != size:
         raise IOError(f"Incomplete download. Rerun to resume {tmp}")
@@ -158,10 +166,20 @@ def main():
         raise RuntimeError(f"Expected {COMMIT} in {SRC}. Use a fresh runtime.")
     manifest = json.loads((SRC/"colab/iq1.json").read_text())
     files = manifest["files"]
-    missing = sum(n for f,(n,_) in files.items() if not (CACHE/f).exists())
-    print(f"Drive cache {CACHE} | up to {missing/1e9:.2f} GB to add")
-    if shutil.disk_usage(CACHE).free < missing:
-        print("Drive reports limited free space. Check your quota and any partial downloads.")
+    missing = 0
+    for f, (n, _) in files.items():
+        dst = CACHE / f
+        part = dst.with_suffix(".gguf.part")
+        if dst.exists() and dst.stat().st_size != n:
+            raise ValueError(f"Unexpected file size. Rename {dst} and rerun.")
+        if not dst.exists():
+            missing += max(0, n - (part.stat().st_size if part.exists() else 0))
+    free = shutil.disk_usage(CACHE).free
+    print(f"Drive cache {CACHE} | {missing/1e9:.2f} GB remaining | {free/1e9:.2f} GB reported free")
+    if free < missing and not DRIVE_SPACE_CONFIRMED:
+        raise RuntimeError("Insufficient reported Drive storage. Check https://one.google.com/storage "
+                           "and free space first. Set DRIVE_SPACE_CONFIRMED=True only if the mount "
+                           "underreports your actual free space.")
     if MODE == "auto":
         stop_deepseek()
         _ds_children = []
@@ -190,7 +208,7 @@ def main():
         sys.path.insert(0,str(SRC/"colab"))
         import a100
         run(a100.EXE,"--version")
-        run(sys.executable,SRC/"colab/check_headers.py","--engine",a100.EXE)
+        # Validate the actual local pack below, including when all shards are cached.
     for f,(n,sha) in files.items():
         dst = CACHE/f
         existed = dst.exists()
